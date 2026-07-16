@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Lab Manager V3.1 - Advanced</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <!-- LOGIN MODAL -->
+    <div id="loginModal" class="modal-overlay" style="display: flex; z-index: 9999;">
+        <div class="modal-content" style="max-width: 400px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+                <div style="width: 60px; height: 60px; background: var(--primary); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: white; font-size: 28px;">
+                    <i class="fa-solid fa-box-archive"></i>
+                </div>
+                <h2 style="color: var(--text-main);">LabBoard</h2>
+                <p style="color: var(--text-muted); font-size: 13px;">Quản lý Lab & Test v3.1</p>
+            </div>
+
+            <div id="loginTab">
+                <h3 style="margin-bottom: 16px; font-size: 16px;">Đăng nhập</h3>
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" placeholder="Nhập username">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Nhập password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%; margin-top: 12px;" onclick="handleLogin()">Đăng nhập</button>
+                
+                <div style="text-align: center; margin-top: 16px; font-size: 13px;">
+                    <span style="color: var(--text-muted);">Chưa có tài khoản?</span>
+                    <button class="btn" style="background: transparent; color: var(--primary); padding: 0; border: none; cursor: pointer; font-weight: 600;" onclick="switchAuthTab('register')">Đăng ký</button>
+                </div>
+            </div>
+
+            <div id="registerTab" style="display: none;">
+                <h3 style="margin-bottom: 16px; font-size: 16px;">Đăng ký</h3>
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="regUsername" placeholder="Tối thiểu 3 ký tự">
+                </div>
+                <div class="input-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="Nhập email">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" placeholder="Tối thiểu 6 ký tự">
+                </div>
+                <button class="btn btn-primary" style="width: 100%; margin-top: 12px;" onclick="handleRegister()">Đăng ký</button>
+                
+                <div style="text-align: center; margin-top: 16px; font-size: 13px;">
+                    <span style="color: var(--text-muted);">Đã có tài khoản?</span>
+                    <button class="btn" style="background: transparent; color: var(--primary); padding: 0; border: none; cursor: pointer; font-weight: 600;" onclick="switchAuthTab('login')">Đăng nhập</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+    <div id="loadingOverlay" class="loading-overlay"><div class="spinner"></div></div>
+
+    <header class="top-nav">
+        <div class="logo">
+            <div class="logo-icon"><i class="fa-solid fa-box-archive"></i></div>
+            <span style="font-weight: 700; font-size: 18px; color: #1e1b4b;">LabBoard</span>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="switchTab('tab-dashboard', this)"><i class="fa-solid fa-chart-simple"></i> Tổng quan</button>
+            <button class="nav-btn" onclick="switchTab('tab-kanban', this)"><i class="fa-solid fa-table-columns"></i> Kanban</button>
+            <button class="nav-btn" onclick="switchTab('tab-list', this)"><i class="fa-solid fa-list-check"></i> Danh sách</button>
+            <button class="nav-btn" onclick="switchTab('tab-timeline', this)"><i class="fa-solid fa-history"></i> Timeline</button>
+            <button class="nav-btn" onclick="switchTab('tab-form', this)"><i class="fa-solid fa-plus"></i> Tạo</button>
+            <button class="nav-btn" id="adminNavBtn" style="display: none;" onclick="switchTab('tab-backup', this)"><i class="fa-solid fa-shield"></i> Admin</button>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleDarkMode()" title="Chế độ tối"><i class="fa-solid fa-moon"></i></button>
+            <button class="btn-export" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Xuất</button>
+            <span id="backupStatus" class="sync-badge"><i class="fa-solid fa-cloud"></i> Đã đồng bộ</span>
+            <div style="display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--border); padding-left: 16px;">
+                <div class="avatar" style="width: 32px; height: 32px; font-size: 14px;" id="userAvatar">?</div>
+                <span id="currentUsername" style="font-size: 13px; font-weight: 500;"></span>
+                <button class="btn" style="background: transparent; padding: 4px; font-size: 14px; border: none; cursor: pointer; color: var(--text-muted);" onclick="handleLogout()">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-body">
+        <aside class="sidebar">
+            <div class="sidebar-title">DỰ ÁN</div>
+            <div class="sidebar-menu" id="projectNavList"></div>
+
+            <div class="sidebar-title" style="margin-top: 24px;">LỌC NHANH</div>
+            <div class="sidebar-menu" id="statusNavList">
+                <div class="menu-item active" onclick="setQuickFilter('ALL', this)"><i class="fa-solid fa-list"></i> Tất cả</div>
+                <div class="menu-item" onclick="setQuickFilter('Khởi tạo', this)"><i class="fa-regular fa-circle"></i> Cần làm</div>
+                <div class="menu-item" onclick="setQuickFilter('Đang Test', this)"><i class="fa-solid fa-circle"></i> Đang làm</div>
+                <div class="menu-item" onclick="setQuickFilter('Hoàn thành', this)"><i class="fa-solid fa-circle-check"></i> Xong</div>
+                <div class="menu-item" onclick="setQuickFilter('OVERDUE', this)"><i class="fa-solid fa-circle-exclamation"></i> Trễ hạn</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            
+            <!-- DASHBOARD -->
+            <div id="tab-dashboard" class="section active">
+                <div class="page-header">
+                    <h2 id="dashTitle">Tất cả dự án</h2>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-bottom: 20px; align-items: flex-end;">
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label style="font-size: 12px; font-weight: 500;">Từ ngày</label>
+                        <input type="date" id="filterFromDate" onchange="applyDateFilter()" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px;">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label style="font-size: 12px; font-weight: 500;">Đến ngày</label>
+                        <input type="date" id="filterToDate" onchange="applyDateFilter()" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px;">
+                    </div>
+                    <button class="btn btn-secondary" onclick="resetDateFilter()">Reset</button>
+                </div>
+                
+                <div id="dashboardContainer"></div>
+            </div>
+
+            <!-- KANBAN -->
+            <div id="tab-kanban" class="section">
+                <div class="page-header"><h2>Giám sát Chamber</h2></div>
+                <div id="kanbanBoard"></div>
+            </div>
+
+            <!-- LIST -->
+            <div id="tab-list" class="section">
+                <div class="page-header"><h2>Danh sách</h2></div>
+                <div class="search-box mb-4">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Tìm kiếm...">
+                </div>
+                
+                <div id="batchActions" style="display: none; margin-bottom: 16px; padding: 12px; background: var(--primary-light); border-radius: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <span style="font-weight: 600; color: var(--primary);">
+                        <span id="selectedCount">0</span> project
+                    </span>
+                    <select id="batchStatus" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;">
+                        <option value="">-- Đổi trạng thái --</option>
+                        <option value="Khởi tạo">Khởi tạo</option>
+                        <option value="Đang Test">Đang Test</option>
+                        <option value="Tạm dừng">Tạm dừng</option>
+                        <option value="Hoàn thành">Hoàn thành</option>
+                        <option value="NG (Lỗi)">NG (Lỗi)</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="applyBatchStatus()" style="font-size: 12px;">Áp dụng</button>
+                    <input type="text" id="batchAssignee" placeholder="Gán PIC" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;">
+                    <button class="btn btn-secondary" onclick="applyBatchAssignee()" style="font-size: 12px;">Gán</button>
+                    <button class="btn btn-secondary" onclick="deleteBatchProjects()" style="font-size: 12px;"><i class="fa-solid fa-trash"></i> Xóa</button>
+                    <button class="btn btn-secondary" onclick="clearBatchSelection()" style="font-size: 12px;">Bỏ chọn</button>
+                </div>
+                
+                <div id="projectList" class="project-list"></div>
+            </div>
+
+            <!-- TIMELINE -->
+            <div id="tab-timeline" class="section">
+                <div class="page-header"><h2>Lịch sử</h2></div>
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <input type="date" id="timelineFromDate" onchange="renderTimeline()" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px;">
+                    <input type="date" id="timelineToDate" onchange="renderTimeline()" style="padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px;">
+                </div>
+                <div id="timelineContainer"></div>
+            </div>
+
+            <!-- FORM -->
+            <div id="tab-form" class="section">
+                <div class="widget form-card" id="formCard">
+                    <h3 id="formTitle" style="margin-bottom: 24px; font-size: 18px;"><i class="fa-solid fa-plus-circle"></i> Tạo phiếu Test</h3>
+                    
+                    <div class="form-grid">
+                        <div class="input-group"><label>Tên dự án *</label><input type="text" id="pName" list="projectNames"></div>
+                        <div class="input-group"><label>Tên bài Test *</label><input type="text" id="pTestName" list="testNames"></div>
+                        <div class="input-group"><label>PIC</label><input type="text" id="pAssignee" list="picNames"></div>
+                        <div class="input-group"><label>Màu Avatar</label><input type="color" id="pAssigneeColor" value="#6366f1"></div>
+                        <div class="input-group" style="display: flex; align-items: flex-end;"><div class="avatar" id="avatarPreview" style="width: 40px; height: 40px; font-size: 16px;">?</div></div>
+                        <div class="input-group"><label>Trạng thái</label><select id="pStatus"><option value="Khởi tạo">Khởi tạo</option><option value="Đang Test">Đang Test</option><option value="Tạm dừng">Tạm dừng</option><option value="Hoàn thành">Hoàn thành</option><option value="NG (Lỗi)">NG (Lỗi)</option></select></div>
+                        <div class="input-group"><label>Nhận hàng</label><input type="date" id="pReceiveDate"></div>
+                        <div class="input-group"><label>Bắt đầu Test</label><input type="date" id="pStartTestDate"></div>
+                        <div class="input-group"><label>Dự kiến xong</label><input type="date" id="pCompletionDate"></div>
+                    </div>
+
+                    <div class="form-section-title">CHAMBER & HÀNG HÓA</div>
+                    <div class="form-grid">
+                        <div class="input-group"><label>Mã Chamber</label><input type="text" id="pChamber" list="chamberNames"></div>
+                        <div class="input-group"><label>Mã hàng</label><input type="text" id="pInitialItem"></div>
+                        <div class="input-group"><label>Số lượng</label><input type="number" id="pInitialQty" value="1" min="1"></div>
+                    </div>
+
+                    <div class="form-section-title">GHI CHÚ & BÌNH LUẬN</div>
+                    <div class="input-group" style="grid-column: 1 / -1;">
+                        <label>Ghi chú</label>
+                        <textarea id="pNotes" placeholder="Ghi chú..." style="min-height: 80px; resize: vertical; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-family: inherit; font-size: 13px;"></textarea>
+                    </div>
+                    <div id="pCommentsList" style="grid-column: 1 / -1;"></div>
+                    <div style="display: flex; gap: 10px; grid-column: 1 / -1;">
+                        <input type="text" id="pCommentInput" placeholder="Bình luận..." style="flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;">
+                        <button class="btn btn-secondary" onclick="addComment()">Gửi</button>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button id="btnSave" class="btn btn-primary" onclick="saveProject()"><i class="fa-solid fa-save"></i> Lưu</button>
+                        <button id="btnCancelEdit" class="btn btn-secondary" onclick="resetForm()" style="display: none;">Hủy</button>
+                    </div>
+
+                    <datalist id="projectNames"></datalist>
+                    <datalist id="testNames"></datalist>
+                    <datalist id="picNames"></datalist>
+                    <datalist id="chamberNames"></datalist>
+                </div>
+            </div>
+
+            <!-- BACKUP ADMIN -->
+            <div id="tab-backup" class="section" style="display: none;">
+                <div class="page-header">
+                    <h2>Backup & Restore</h2>
+                </div>
+                
+                <div class="widget">
+                    <div style="margin-bottom: 20px;">
+                        <button class="btn btn-primary" onclick="createBackup()"><i class="fa-solid fa-save"></i> Tạo Backup</button>
+                    </div>
+                    
+                    <div class="widget-title"><i class="fa-solid fa-list"></i> Danh sách Backup</div>
+                    <div id="backupList"></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+    
+    <!-- MODAL GHÉP HÀNG -->
+    <div id="appendModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header"><i class="fa-solid fa-box-open"></i> Ghép hàng</div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;" id="modalChamberInfo"></p>
+            <div class="input-group"><label>Tên hàng *</label><input type="text" id="modalItemName"></div>
+            <div class="input-group"><label>Số lượng *</label><input type="number" id="modalItemQty" value="1" min="1"></div>
+            <div class="input-group"><label>PIC *</label><input type="text" id="modalPicName" list="picNames"></div>
+            <div style="display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeModal()">Hủy</button>
+                <button class="btn btn-primary" onclick="confirmAppend()">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
